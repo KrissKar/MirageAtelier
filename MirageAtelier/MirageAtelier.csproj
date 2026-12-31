@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+    <PropertyGroup>
+        <Version>0.1.0.0</Version>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!-- Manifest fields, shown in the plugin installer. -->
+        <Author>KrissKar</Author>
+        <Name>Mirage Atelier</Name>
+        <Punchline>Your very own glamour atelier</Punchline>
+        <Description>A more visual approach to the Glamourer plugin with a native Glamour plate twist!
+Mix and match various clothing pieces the game offers and save them to use them later.
+Create various characters with ease to mix and match with the various outfits you have created.
+Apply characters and clothing to nearby players, friends and teammates.</Description>
+        <RepoUrl>https://github.com/KrissKar/MirageAtelier</RepoUrl>
+        <!-- Shown for the installed plugin. The packager leaves images/ out of latest.zip, so Dalamud loads them from here. -->
+        <IconUrl>https://raw.githubusercontent.com/KrissKar/MirageAtelier/master/MirageAtelier/images/icon.png</IconUrl>
+        <!-- The preview pictures under the description, up to five all in one tag with a ; between them. At most 730x380. -->
+        <ImageUrls>
+            https://raw.githubusercontent.com/KrissKar/MirageAtelier/master/MirageAtelier/images/image1.png;
+            https://raw.githubusercontent.com/KrissKar/MirageAtelier/master/MirageAtelier/images/image2.png;
+            https://raw.githubusercontent.com/KrissKar/MirageAtelier/master/MirageAtelier/images/image3.png;
+            https://raw.githubusercontent.com/KrissKar/MirageAtelier/master/MirageAtelier/images/image4.png;
+            https://raw.githubusercontent.com/KrissKar/MirageAtelier/master/MirageAtelier/images/image5.png
+        </ImageUrls>
+        <Tags>glamour;mirage;outfit;atelier;appearance;wardrobe;gear;dye;character</Tags>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- Draws the windows as real game windows. AGPL-3.0, like this plugin. -->
+        <PackageReference Include="KamiToolKit" Version="*" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- The plugin's icon (icon.png, 512x512) and preview pictures (image1.png to image5.png) in the installer. -->
+        <Content Include="images\*.png">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+</Project>
