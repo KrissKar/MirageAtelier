@@ -153,6 +153,16 @@ public abstract class SavedPage<T, TRow> : SavedPage, IPart
         nameDone.Position = place + new Vector2(newName.Width + 4f, 0f);
     }
 
+    public Pointed? PointedAt
+    {
+        get
+        {
+            foreach (var row in list.InView)
+                if (row.IsVisible && row.PointedAt is { } pointed) return pointed;
+            return null;
+        }
+    }
+
     /// <summary>The name is kept by then, but the box still has the keyboard.</summary>
     public void Leave()
     {

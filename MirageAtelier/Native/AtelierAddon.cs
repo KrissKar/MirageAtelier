@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using FFXIVClientStructs.FFXIV.Client.System.Input;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Primitives;
 
@@ -65,8 +67,12 @@ public sealed unsafe class AtelierAddon : NativeAddon
     {
         if (content == null) return;
         if (!placed) Place(addon);
+        LookAround(addon);
+        var changed = Refresh();
+        // The game gives a window no clicks outside of its edges, except on these.
+        addon->AdditionalFocusableNodes[0] = content.BeyondEdges is { } beyond ? (AtkResNode*)beyond : null;
         // What can be clicked changes with what is shown.
-        if (Refresh()) addon->UpdateCollisionNodeList(false);
+        if (changed) addon->UpdateCollisionNodeList(false);
         content.OnFrame();
 
         bool? side = atelier.IsListOpen ? atelier.IsListOnLeft : null;
@@ -90,6 +96,7 @@ public sealed unsafe class AtelierAddon : NativeAddon
         atelier.CloseList();
         ShowPeople(false);
         people.Neighbor = null;
+        addon->AdditionalFocusableNodes[0] = null;
         // The game deletes the nodes with the window.
         content?.GiveUp();
         content = null;
@@ -137,6 +144,21 @@ public sealed unsafe class AtelierAddon : NativeAddon
 
         var kept = Vector2.Max(Vector2.Zero, Vector2.Min(position, screen - size));
         if (kept != new Vector2(addon->X, addon->Y)) SetWindowPosition(kept);
+    }
+
+    /// <summary>Where the cursor is and which part of the screen the popup can use, without the side where the list is.</summary>
+    private void LookAround(AtkUnitBase* addon)
+    {
+        var place = new Vector2(addon->X, addon->Y);
+        var screen = new Vector2(AtkStage.Instance()->ScreenSize.Width, AtkStage.Instance()->ScreenSize.Height);
+        var cursor = UIInputData.Instance()->CursorInputs;
+        content!.Mouse = (new Vector2(cursor.PositionX, cursor.PositionY) - place) / addon->Scale;
+        if (cursor.MouseButtonPressedFlags.HasFlag(MouseButtonFlags.LBUTTON)) content.OnPress();
+
+        var (from, to) = (-place / addon->Scale, (screen - place) / addon->Scale);
+        if (peopleSide == true) from.X = 0f;
+        if (peopleSide == false) to.X = Size.X;
+        content.Room = (from, to);
     }
 
     /// <summary>

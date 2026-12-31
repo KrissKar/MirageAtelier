@@ -40,12 +40,12 @@ public abstract class TileRowNode<T, TTile> : RowNode<TileRow<T>>, ITileRow wher
         }
     }
 
-    public Vector2? PlaceOfHovered
+    public (GearTileNode Tile, Vector2 Place)? Hovered
     {
         get
         {
             foreach (var tile in Tiles)
-                if (tile.IsHovered) return Position + tile.Position;
+                if (tile.IsHovered) return (tile, Position + tile.Position);
             return null;
         }
     }
@@ -62,8 +62,8 @@ public interface ITileRow
     /// <summary>The place of the chosen tile, if it's in this row.</summary>
     Vector2? PlaceOfLit { get; }
 
-    /// <summary>The place of the tile under the mouse, if it's in this row.</summary>
-    Vector2? PlaceOfHovered { get; }
+    /// <summary>The tile under the mouse and its place, if it's in this row.</summary>
+    (GearTileNode Tile, Vector2 Place)? Hovered { get; }
 }
 
 /// <summary>
@@ -89,6 +89,9 @@ public sealed class TileGridNode<T, TRow> : SlicedNode where T : class where TRo
         Later(list.MakeMore);
     }
 
+    /// <summary>The tile under the mouse, and its place in here.</summary>
+    public (GearTileNode Tile, Vector2 Place)? Hovered { get; private set; }
+
     /// <summary>What to say when there is nothing in it.</summary>
     public string Message
     {
@@ -108,14 +111,15 @@ public sealed class TileGridNode<T, TRow> : SlicedNode where T : class where TRo
     /// <summary>Every frame: the glow follows the mouse, and the chosen one while the list scrolls.</summary>
     public void OnFrame()
     {
-        Vector2? lit = null, pointed = null;
+        Vector2? lit = null;
+        Hovered = null;
         foreach (var row in list.InView)
         {
             lit ??= row.PlaceOfLit;
-            pointed ??= row.PlaceOfHovered;
+            Hovered ??= row.Hovered;
         }
 
         chosen.Around(lit);
-        hovered.Around(pointed);
+        hovered.Around(Hovered?.Place);
     }
 }

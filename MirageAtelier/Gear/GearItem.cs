@@ -31,6 +31,21 @@ public sealed class GearItem
     /// <summary>The jobs that can equip it, one bit per row of the ClassJob sheet.</summary>
     public ulong Jobs { get; init; }
 
+    /// <summary>What kind of thing it is, as the game writes it ("Body", "Gladiator's Arm").</summary>
+    public string Kind { get; init; } = string.Empty;
+
+    /// <summary>1 for what everyone has, 2 green, 3 blue, 4 purple, 7 pink.</summary>
+    public byte Rarity { get; init; } = 1;
+
+    /// <summary>
+    /// The item to get for it, a row in the Item sheet. The same as <see cref="Id"/>, except for facewear, which
+    /// is learned from an item. 0 if there's none.
+    /// </summary>
+    public uint Origin { get; init; }
+
+    /// <summary>Whether players can sell it (or for facewear, what it's learned from) to each other.</summary>
+    public bool IsOnMarket { get; init; }
+
     /// <summary>The jobs as the game writes them ("All Classes", "WHM SCH AST SGE").</summary>
     public string JobsText { get; init; } = string.Empty;
 

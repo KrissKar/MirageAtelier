@@ -53,4 +53,6 @@ public sealed class EquipmentPage : SlicedNode, IPart
     }
 
     public void OnFrame() => grid.OnFrame();
+
+    public Pointed? PointedAt => grid.Hovered is { Tile: GridTileNode { Shown: { } piece } } ? new Pointed(piece) : null;
 }

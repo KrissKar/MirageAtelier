@@ -46,6 +46,9 @@ public sealed class PartNode : ResNode
         if (IsVisible) Part!.OnFrame();
     }
 
+    /// <summary>The piece of gear in it that the mouse is on.</summary>
+    public Pointed? PointedAt => IsVisible ? Part!.PointedAt : null;
+
     /// <summary>Call when the window closes, and the part with it.</summary>
     public void GiveUp()
     {

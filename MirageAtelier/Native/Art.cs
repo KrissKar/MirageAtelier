@@ -77,6 +77,10 @@ internal static class Art
     public const string Couple = "ui/uld/BreedCoupling.tex";
     public const string Metronome = "ui/uld/PerformanceMetronome.tex";
     public const string Synthesis = "ui/uld/Synthesis2.tex";
+    public const string ItemDetail = "ui/uld/ItemDetail.tex";
+    public const string ListItem = "ui/uld/ListItemA.tex";
+
+    public const uint GilIcon = 65002;
 
     // MiragePrismBoxIcon: the plates' flat frame, not the inventory's glossy one
     public static readonly Vector2 PlateFrame = new(0f, 48f);
@@ -128,6 +132,10 @@ internal static class Art
     public static readonly Vector2 People = new(48f, 56f);
     public static readonly Vector2 Sparkle = new(8f, 52f);
 
+    // ItemDetail: the bar behind the item level, and the padlock of what can't be traded
+    public static readonly Vector2 DarkBar = new(133f, 61f);
+    public static readonly Vector2 Padlock = new(68f, 60f);
+
     // MiragePrismPlate2 (a button with two plates, a glamour dispeller) and AreaMap (the gold ring
     // around the close button)
     public static readonly Vector2 Plates = new(50f, 0f);
@@ -175,6 +183,19 @@ internal static class Art
             builder.Append(line!);
         }
 
+        return builder.ToReadOnlySeString();
+    }
+
+    /// <summary>Two texts in a row, each in its own colour (0xRRGGBB).</summary>
+    public static ReadOnlySeString TwoColors(string first, uint firstColor, string second, uint secondColor)
+    {
+        var builder = new SeStringBuilder();
+        builder.PushColorBgra(0xFF000000 | firstColor);
+        builder.Append(first);
+        builder.PopColor();
+        builder.PushColorBgra(0xFF000000 | secondColor);
+        builder.Append(second);
+        builder.PopColor();
         return builder.ToReadOnlySeString();
     }
 

@@ -26,6 +26,9 @@ public enum Menu
     Save,
     Race,
     Link,
+
+    /// <summary>The item popup, kept open.</summary>
+    Item,
 }
 
 /// <summary>One of the characters an outfit can be linked to. The id is as in <see cref="Outfit.Character"/>.</summary>
@@ -349,6 +352,16 @@ public sealed class Atelier
     public void ToggleMenu(Menu menu)
     {
         Menu = Menu == menu ? Menu.None : menu;
+        Version++;
+    }
+
+    /// <summary>Whether the Shift key is held down.</summary>
+    public Func<bool> IsShiftDown { get; init; } = () => false;
+
+    /// <summary>Keeps the popup about the piece under the mouse open.</summary>
+    public void KeepItem()
+    {
+        Menu = Menu.Item;
         Version++;
     }
 

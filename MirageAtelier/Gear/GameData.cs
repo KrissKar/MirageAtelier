@@ -22,6 +22,9 @@ public static class GameData
     private const uint DiscipleOfTheLand = 32;
     private const uint DiscipleOfTheHand = 33;
 
+    // What using an item does, a row of the Action sheet that isn't really there.
+    private const uint LearnGlasses = 37312;
+
     public static ItemCatalog Load(IDataManager data)
     {
         var gear = Items(data).Concat(Facewear(data));
@@ -32,6 +35,9 @@ public static class GameData
     {
         var english = data.Language == ClientLanguage.English ? null : data.GetExcelSheet<Item>(ClientLanguage.English);
         var jobMasks = JobMasks(data);
+        // Thousands of items share these.
+        var jobs = data.GetExcelSheet<ClassJobCategory>().ToDictionary(row => row.RowId, row => row.Name.ExtractText());
+        var kinds = data.GetExcelSheet<ItemUICategory>().ToDictionary(row => row.RowId, row => row.Name.ExtractText());
 
         foreach (var row in data.GetExcelSheet<Item>())
         {
@@ -54,7 +60,11 @@ public static class GameData
                 EquipLevel = row.LevelEquip,
                 ItemLevel = row.LevelItem.RowId,
                 Jobs = jobMasks.GetValueOrDefault(row.ClassJobCategory.RowId),
-                JobsText = row.ClassJobCategory.ValueNullable?.Name.ExtractText() ?? string.Empty,
+                JobsText = jobs.GetValueOrDefault(row.ClassJobCategory.RowId, string.Empty),
+                Kind = kinds.GetValueOrDefault(row.ItemUICategory.RowId, string.Empty),
+                Rarity = row.Rarity,
+                Origin = row.RowId,
+                IsOnMarket = row.ItemSearchCategory.RowId != 0,
                 Wearers = WearersOf(row.EquipRestriction),
                 Covers = CoversOf(where),
             };
@@ -123,10 +133,20 @@ public static class GameData
     private static IEnumerable<(GearSlot Slot, GearItem Item)> Facewear(IDataManager data)
     {
         var english = data.Language == ClientLanguage.English ? null : data.GetExcelSheet<Glasses>(ClientLanguage.English);
-        foreach (var row in data.GetExcelSheet<Glasses>())
+        var glasses = data.GetExcelSheet<Glasses>();
+        // One item teaches you all the colours of a style.
+        var teachers = new Dictionary<uint, Item>();
+        foreach (var item in data.GetExcelSheet<Item>())
+        {
+            if (item.ItemAction.ValueNullable?.Action.RowId != LearnGlasses || glasses.GetRowOrDefault(item.AdditionalData.RowId) is not { } learned) continue;
+            teachers.TryAdd(learned.Style.RowId, item);
+        }
+
+        foreach (var row in glasses)
         {
             var name = row.Name.ExtractText();
             if (name.Length == 0 || row.Model == 0) continue;
+            Item? teacher = teachers.TryGetValue(row.Style.RowId, out var found) ? found : null;
             yield return (GearSlot.Facewear, new GearItem
             {
                 Id = row.RowId,
@@ -135,6 +155,9 @@ public static class GameData
                 Icon = (uint)row.Icon,
                 Model = row.Model & 0xFFFFFF,
                 Jobs = ulong.MaxValue,
+                Kind = teacher?.Name.ExtractText() ?? string.Empty,
+                Origin = teacher?.RowId ?? 0,
+                IsOnMarket = teacher is { ItemSearchCategory.RowId: not 0 },
             });
         }
     }

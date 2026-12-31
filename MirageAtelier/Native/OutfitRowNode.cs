@@ -15,6 +15,7 @@ public sealed class OutfitRowNode : SavedRowNode<Outfit>
 
     private readonly PlateToggleNode character;
     private readonly GearPictureNode[] pieces = new GearPictureNode[GearSlots.Count];
+    private readonly Piece[] shown = new Piece[GearSlots.Count];
     private readonly AppearanceStripNode strip = new(RowWidth - IconsX - 4f, IconSize, IconPitch) { Position = new Vector2(IconsX, IconsY + IconPitch) };
 
     public OutfitRowNode(Atelier atelier) : base(atelier, NameX, 134f, "Wear", "Replace with the gear shown now", "Replace with the look shown now")
@@ -40,8 +41,8 @@ public sealed class OutfitRowNode : SavedRowNode<Outfit>
                 {
                     Y = IconsY,
                     Size = new Vector2(IconSize),
-                    TextTooltip = Art.TooltipLater,
                 };
+                pieces[i].WatchMouse(atelier.KeepItem);
                 pieces[i].AttachNode(this);
             }
         });
@@ -65,6 +66,15 @@ public sealed class OutfitRowNode : SavedRowNode<Outfit>
 
     protected override string? Subtitle(Outfit outfit) => Atelier.LinkedTo(outfit) is { } preset ? $"as {preset.Name}" : null;
 
+    public override Pointed? PointedAt
+        => Array.FindIndex(pieces, piece => piece.IsHovered) is >= 0 and var i && shown[i].Item.Id != 0 ? new Pointed(shown[i]) : null;
+
+    public override void Moved()
+    {
+        base.Moved();
+        foreach (var piece in pieces) piece.LoseMouse();
+    }
+
     protected override void Fill(Outfit outfit)
     {
         base.Fill(outfit);
@@ -82,14 +92,10 @@ public sealed class OutfitRowNode : SavedRowNode<Outfit>
         {
             if (!saved.TryGetValue(slot, out var piece) || piece.Item.IsNothing) continue;
 
+            shown[used] = piece;
             var node = pieces[used++];
             node.IsVisible = true;
             node.Show(piece.Item);
-            node.Describe = () => Art.Lines(
-                slot.Label(),
-                piece.Item.Name,
-                piece.Item.DyeChannels > 0 ? Atelier.Catalog.Dye(piece.Dye1)?.Name : null,
-                piece.Item.DyeChannels > 1 ? Atelier.Catalog.Dye(piece.Dye2)?.Name : null);
         }
 
         // A little closer together when there's one for every slot.

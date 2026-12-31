@@ -73,6 +73,9 @@ public abstract class SavedRowNode<T> : RowNode<T> where T : SavedItem
 
     protected Atelier Atelier { get; }
 
+    /// <summary>The piece of gear in it that the mouse is on.</summary>
+    public virtual Pointed? PointedAt => null;
+
     protected abstract void Use(T item);
 
     protected abstract void Replace(T item);

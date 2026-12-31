@@ -17,6 +17,7 @@ using MirageAtelier.Gear;
 using MirageAtelier.Glamourer;
 using MirageAtelier.Native;
 using MirageAtelier.Outfits;
+using MirageAtelier.Sources;
 using Serilog.Events;
 
 namespace MirageAtelier;
@@ -33,6 +34,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
     [PluginService] internal static ITextureProvider Textures { get; private set; } = null!;
+    [PluginService] internal static ISeStringEvaluator Names { get; private set; } = null!;
+    [PluginService] internal static IPlayerState Player { get; private set; } = null!;
+    [PluginService] internal static IGameGui Gui { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
     private const string CommandName = "/mirage";
@@ -46,7 +50,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private SettingsAddon? settings;
     private CharacterButton? characterButton;
     private Workshop? workshop;
+    private ItemGuide? guide;
     private Task warmup = Task.CompletedTask;
+    private Task reading = Task.CompletedTask;
     private readonly CancellationTokenSource unloading = new();
     private long nextGlamourerCheck;
     private bool glamourerOn;
@@ -78,9 +84,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         dresser = await Framework.RunOnFrameworkThread(() => new Dresser(catalog, glamourer, Framework, ClientState, Targets, Condition, Interop, Log));
 
         SymbolNode.Textures = Textures;
-        atelier = new Atelier(dresser, catalog, bodies, outfits, characters, ChosenParts, config, SaveConfig);
+        atelier = new Atelier(dresser, catalog, bodies, outfits, characters, ChosenParts, config, SaveConfig) { IsShiftDown = () => Keys[VirtualKey.SHIFT] };
+        guide = new ItemGuide(DataManager, Names, Player, Gui, Framework, Log, PluginInterface.Manifest.AssemblyVersion.ToString(3));
         workshop = new Workshop(StyleOfGame, Log);
-        var parts = new WindowParts(workshop, atelier);
+        var parts = new WindowParts(workshop, atelier, guide);
         people = new PeopleAddon(atelier, parts.People)
         {
             InternalName = AtelierAddon.AddonName + "People",
@@ -123,6 +130,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         PluginInterface.UiBuilder.OpenMainUi += ToggleWindow;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleSettings;
         Framework.Update += OnUpdate;
+        reading = guide.LoadAsync(unloading.Token);
     }
 
     public async ValueTask DisposeAsync()
@@ -130,6 +138,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Framework.Update -= OnUpdate;
         await unloading.CancelAsync();
         await warmup;
+        await reading;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleWindow;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettings;
         if (characterButton != null) await characterButton.DisposeAsync();
@@ -155,6 +164,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             await Framework.RunOnFrameworkThread(dresser.Dispose);
         }
 
+        guide?.Dispose();
         glamourer?.Dispose();
     }
 

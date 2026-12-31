@@ -23,7 +23,7 @@ public sealed class GearRowNode : TileRowNode<GearItem, GridTileNode>
             Later(() =>
             {
                 Tiles[column].OnClick = () => Wear(column);
-                Tiles[column].OnRightClick = () => TakeOff(column);
+                Tiles[column].OnRightClick = atelier.KeepItem;
                 stars[column] = new StarNode
                 {
                     Position = new Vector2(column * Layout.TilePitch + 1f, 0f),
@@ -61,11 +61,6 @@ public sealed class GearRowNode : TileRowNode<GearItem, GridTileNode>
         if (Item?[column] is { } item) atelier.Look.Wear(atelier.Slot, item);
     }
 
-    private void TakeOff(int column)
-    {
-        if (Tiles[column].IsLit) atelier.Remove(atelier.Slot);
-    }
-
     private void ToggleFavorite(int column)
     {
         if (Item?[column] is { } item) atelier.ToggleFavorite(item);
@@ -76,12 +71,9 @@ public sealed class GearRowNode : TileRowNode<GearItem, GridTileNode>
 public sealed class GridTileNode : GearTileNode
 {
     private readonly SimpleImageNode check;
-    private GearItem? shown;
-    private string? hint;
 
     public GridTileNode() : base(Layout.TileSize)
     {
-        TextTooltip = Art.TooltipLater;
         check = Art.Image(Art.ListIcons, Art.Check, new Vector2(24f));
         check.Size = new Vector2(20f);
         check.Position = new Vector2(27f, 26f);
@@ -89,33 +81,16 @@ public sealed class GridTileNode : GearTileNode
         check.AttachNode(Body);
     }
 
+    /// <summary>The piece in it, with its dyes when it's worn.</summary>
+    public Piece? Shown { get; private set; }
+
     /// <param name="worn">The piece as it's worn, with its dyes, or null when it isn't.</param>
     public void Show(Atelier atelier, GearItem item, Piece? worn)
     {
-        shown = item;
+        Shown = worn ?? new Piece(item);
         IsLit = worn != null;
         Picture.Show(item);
-        ShowDyes(atelier.Catalog, worn ?? new Piece(item));
-        hint = worn != null ? atelier.RemoveHint(atelier.Slot) : null;
+        ShowDyes(atelier.Catalog, Shown);
         check.IsVisible = worn != null;
-    }
-
-    public override void ShowTooltip()
-    {
-        if (shown is not { } item) return;
-
-        TextTooltip = Art.Lines(
-            item.Name,
-            item.EnglishName != item.Name ? item.EnglishName : null,
-            item.ItemLevel > 0 ? $"Item level {item.ItemLevel}, level {item.EquipLevel}" : null,
-            item.JobsText,
-            item.ItemLevel == 0 ? null : item.DyeChannels switch
-            {
-                0 => "Can't be dyed",
-                1 => "1 dye",
-                _ => $"{item.DyeChannels} dyes",
-            },
-            hint);
-        base.ShowTooltip();
     }
 }

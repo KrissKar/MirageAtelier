@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
     <PropertyGroup>
-        <Version>0.1.0.0</Version>
+        <Version>0.1.1.0</Version>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <!-- Manifest fields, shown in the plugin installer. -->
         <Author>KrissKar</Author>
@@ -27,6 +27,10 @@ Apply characters and clothing to nearby players, friends and teammates.</Descrip
     <ItemGroup>
         <!-- Draws the windows as real game windows. AGPL-3.0, like this plugin. -->
         <PackageReference Include="KamiToolKit" Version="*" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Lists of what the game's files don't say, such as what drops where. From LuminaSupplemental, GPL-3.0. -->
+        <EmbeddedResource Include="Data\*.csv" LogicalName="MirageAtelier.Data.%(Filename)%(Extension)" />
     </ItemGroup>
     <ItemGroup>
         <!-- The plugin's icon (icon.png, 512x512) and preview pictures (image1.png to image5.png) in the installer. -->

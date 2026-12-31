@@ -14,4 +14,7 @@ public interface IPart
 
     /// <summary>Called when it can't be seen any more.</summary>
     void Leave() { }
+
+    /// <summary>The piece of gear in it that the mouse is on.</summary>
+    Pointed? PointedAt => null;
 }

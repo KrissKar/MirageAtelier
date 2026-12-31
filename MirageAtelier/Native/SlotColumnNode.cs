@@ -78,6 +78,8 @@ public sealed class SlotColumnNode : SlicedNode, IPart
 
     /// <summary>Every frame: the glow follows the mouse.</summary>
     public void OnFrame() => hovered.Around(Array.Find(slots, s => s.IsHovered)?.Position);
+
+    public Pointed? PointedAt => Array.Find(slots, s => s.IsHovered)?.PointedAt;
 }
 
 /// <summary>A mirage plate slot: the piece, with its dyes in the corner.</summary>
@@ -92,10 +94,26 @@ public sealed class SlotNode : GearTileNode
         this.slot = slot;
         TextTooltip = Art.TooltipLater;
         OnClick = () => atelier.Select(slot);
-        OnRightClick = () => atelier.Remove(slot);
+        OnRightClick = () =>
+        {
+            if (atelier.RemoveHint(slot) == null || atelier.IsShiftDown()) atelier.KeepItem();
+            else atelier.Remove(slot);
+        };
     }
 
     private bool ComesWithWeapon => atelier.Look.ComesWith(slot) != null;
+
+    /// <summary>For the popup about the piece in it. Null when it has none, or one that's no item.</summary>
+    public Pointed? PointedAt
+    {
+        get
+        {
+            var piece = atelier.Look.Shown(slot);
+            if (piece.Item.Id == 0) return null;
+            var remove = atelier.RemoveHint(slot);
+            return new Pointed(piece, ComesWithWeapon ? "Comes with the main hand weapon." : remove, RightClickIsTaken: remove != null);
+        }
+    }
 
     public void Refresh()
     {
@@ -108,7 +126,10 @@ public sealed class SlotNode : GearTileNode
 
     public override void ShowTooltip()
     {
+        // Then the popup says it all.
         var item = atelier.Look.Shown(slot).Item;
+        if (item.Id != 0) return;
+
         TextTooltip = Art.Lines(
             slot.Label(),
             item.IsNothing ? "Empty" : item.Name,

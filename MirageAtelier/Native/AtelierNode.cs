@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.UI.Nodes;
@@ -12,6 +13,12 @@ namespace MirageAtelier.Native;
 /// </summary>
 public sealed class AtelierNode : ResNode
 {
+    // The popup is there at once, except while the mouse races over the pieces: when it was on the last one for
+    // less than the first of these, it has to rest on the new one for the second. The third is for the gaps.
+    private const double RacingMs = 70;
+    private const double RestMs = 40;
+    private const double GapMs = 50;
+
     private readonly Atelier atelier;
     private readonly TextNode notice;
     private readonly PartNode header;
@@ -20,12 +27,21 @@ public sealed class AtelierNode : ResNode
     private readonly PartNode slots;
     private readonly PartNode bodySlots;
     private readonly (PartNode Node, Menu Menu)[] menus;
+    private readonly PartNode popup;
 
     // All of the above.
     private readonly List<PartNode> parts = [];
 
     private (int Atelier, int Look, uint Job, byte Race, byte Sex, string? Message)? shown;
     private int moves;
+
+    // The piece the mouse is on, and the one the popup is about.
+    private Pointed? pointed;
+    private long pointedSince;
+    private bool isRacing;
+    private long? leftSince;
+    private Pointed? viewed;
+    private bool isKept;
 
     public AtelierNode(Atelier atelier, WindowParts from)
     {
@@ -60,7 +76,33 @@ public sealed class AtelierNode : ResNode
             (Add(from.Race), Menu.Race),
             (Add(from.Link), Menu.Link),
         ];
+        popup = Add(from.Item);
     }
+
+    /// <summary>Where the cursor is, as seen from the window.</summary>
+    public Vector2 Mouse { get; set; }
+
+    /// <summary>The part of the screen that the popup can use, as seen from the window.</summary>
+    public (Vector2 From, Vector2 To) Room { get; set; } = (Vector2.Zero, Layout.Window);
+
+    /// <summary>What takes clicks although it can be outside of the window's edges, or null when nothing does.</summary>
+    public CollisionNode? BeyondEdges => isKept ? Popup.Clicks : null;
+
+    /// <summary>
+    /// Call when the mouse button goes down, wherever that is. Next to the window it closes the popup, as it does
+    /// inside, where the nodes take care of it.
+    /// </summary>
+    public void OnPress()
+    {
+        if (BeyondEdges is not { } clicks) return;
+        var onPopup = Mouse - Popup.Position;
+        if (!IsWithin(Mouse, Layout.Window) && !IsWithin(onPopup, clicks.Size)) atelier.CloseMenu();
+    }
+
+    private static bool IsWithin(Vector2 place, Vector2 size) => place is { X: >= 0f, Y: >= 0f } && place.X <= size.X && place.Y <= size.Y;
+
+    // While it's there.
+    private ItemPopupNode Popup => (ItemPopupNode)popup.Part!;
 
     private PartNode Add(Shelf shelf)
     {
@@ -106,6 +148,7 @@ public sealed class AtelierNode : ResNode
         for (var page = 0; page < pages.Length; page++) pages[page].Show(page == (int)atelier.Page);
         outside.IsVisible = atelier.Menu != Menu.None;
         foreach (var (node, menu) in menus) node.Show(menu == atelier.Menu);
+        KeepPopup(atelier.Menu == Menu.Item);
 
         // While a slider moves, only values change. Leave the mouse alone then.
         return moved || !(sameState && pages[(int)atelier.Page].Part is CharacterPage { Rearranged: false });
@@ -115,6 +158,75 @@ public sealed class AtelierNode : ResNode
     public void OnFrame()
     {
         foreach (var part in parts) part.OnFrame();
+        if (atelier.Menu != Menu.Item) FollowMouse();
+    }
+
+    private void FollowMouse()
+    {
+        Pointed? now = null;
+        if (atelier.Menu == Menu.None)
+            foreach (var part in parts) now ??= part.PointedAt;
+
+        if (now == null)
+        {
+            // Between two pieces it's on none of them for a moment.
+            leftSince ??= Stopwatch.GetTimestamp();
+            if (atelier.Menu != Menu.None || Since(leftSince.Value) >= GapMs) Forget();
+        }
+        else
+        {
+            leftSince = null;
+            if (now != pointed)
+            {
+                isRacing = pointed != null && Since(pointedSince) < RacingMs;
+                pointed = now;
+                pointedSince = Stopwatch.GetTimestamp();
+            }
+
+            // The old one is gone right away, also when it's too early for the new one.
+            var isReady = !isRacing || Since(pointedSince) >= RestMs;
+            if (viewed != pointed) View(isReady ? pointed : null, keep: false);
+        }
+
+        if (viewed != null) Popup.Follow(Mouse, Room);
+    }
+
+    private static double Since(long time) => Stopwatch.GetElapsedTime(time).TotalMilliseconds;
+
+    private void Forget()
+    {
+        pointed = null;
+        if (viewed != null) View(null, keep: false);
+    }
+
+    /// <summary>For when the popup should stay open, or not any more.</summary>
+    private void KeepPopup(bool keep)
+    {
+        if (keep == isKept) return;
+        isKept = keep;
+        if (!keep)
+        {
+            Forget();
+        }
+        else if (pointed == null)
+        {
+            atelier.CloseMenu();
+        }
+        else
+        {
+            // Right where it is, or at the cursor when it isn't there yet.
+            var isNew = viewed != pointed;
+            View(pointed, keep: true);
+            if (isNew) Popup.Follow(Mouse, Room);
+        }
+    }
+
+    private void View(Pointed? piece, bool keep)
+    {
+        if (piece == null && viewed == null) return;
+        viewed = piece;
+        popup.Show(piece != null);
+        if (piece is { } it) Popup.Show(it, keep);
     }
 
     /// <summary>Call when the window closes, and the game deletes all that's in it.</summary>

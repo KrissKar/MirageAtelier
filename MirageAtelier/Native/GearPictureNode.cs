@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Extensions;
 using KamiToolKit.UI.Nodes;
 using KamiToolKit.UI.Nodes.Simplified;
 using Lumina.Text.ReadOnly;
@@ -19,6 +21,11 @@ public sealed class GearPictureNode : ResNode
     private readonly IconImageNode icon;
     private readonly SimpleImageNode frame;
     private readonly SimpleImageNode? symbol;
+
+    private bool hovered;
+
+    /// <summary>The mouse is on it. It only knows after <see cref="WatchMouse"/>.</summary>
+    public bool IsHovered => hovered && IsVisible;
 
     /// <summary>Writes the tooltip when the mouse is on the picture. Needs <see cref="Art.TooltipLater"/>.</summary>
     public Func<ReadOnlySeString>? Describe { get; set; }
@@ -55,6 +62,20 @@ public sealed class GearPictureNode : ResNode
         symbol?.IsVisible = true;
         symbol?.TextureCoordinates = SymbolOf(slot);
     }
+
+    /// <summary>Call it before it's hidden for the first time, or it never reacts to the mouse.</summary>
+    public unsafe void WatchMouse(Action onRightClick)
+    {
+        AddEvent(AtkEventType.MouseOver, () => hovered = true);
+        AddEvent(AtkEventType.MouseOut, LoseMouse);
+        AddEvent(AtkEventType.MouseClick, (_, _, _, _, data) =>
+        {
+            if (data->IsRightClick) onRightClick();
+        });
+    }
+
+    /// <summary>A node that is hidden or somewhere else isn't always told that the mouse left.</summary>
+    public void LoseMouse() => hovered = false;
 
     public override void ShowTooltip()
     {
